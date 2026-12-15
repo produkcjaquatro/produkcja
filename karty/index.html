@@ -45,19 +45,38 @@ label{display:block;font-weight:700;margin:16px 0 6px}label small{color:var(--mu
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:16px 24px;font-weight:700;z-index:9;max-width:90vw}
 .toast.err{background:var(--bad)}
 .off{background:#fdeee6;color:var(--bad);padding:10px 14px;border-radius:12px;margin-bottom:14px;font-weight:600}
+.qs{font-size:14px;font-weight:700;padding:4px 10px;border-radius:99px;background:#e7f6ee;color:#138a4b;white-space:nowrap}.qs.w{background:#fdf3e2;color:#b45309}.qs.e{background:#fdeee6;color:#c2410c;cursor:help}
 [hidden]{display:none!important}
 </style></head><body>
-<header><img alt="Quatro Vend" src="../ikony/logo.png"><div class="sep"></div><div class="t">Karty pracy</div>
+<header><img alt="Quatro Vend" src="../ikony/logo.png"><div class="sep"></div><div class="t">Karty pracy</div><span class="qs" id="qs"></span>
 <div class="clock"><b id="clk">--:--</b><small id="dat"></small></div></header>
 <main id="view"></main>
 <div class="dlg" id="dlg" hidden><div class="box"><h2 id="pinT">Wpisz PIN</h2><div class="pin" id="pinDots"></div><div class="pad" id="pad"></div><button class="back" style="width:100%;margin-top:14px" id="pinX">Anuluj</button></div></div>
 <div class="toast" id="toast" hidden></div>
 <script>
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QK='qv_q_karty',CK='qv_c_karty';
 let D={people:[],ops:[],steps:[],orders:[],open:[]},S={scr:'home'},PIN='',pinCb=null,idle,busy=false;
 function tick(){const d=new Date();$('clk').textContent=d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('dat').textContent=d.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})}
 setInterval(tick,1000);tick();
-async function call(fn,...args){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'Błąd serwera');return j.data}
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const p2=n=>String(n).padStart(2,'0');
+const stamp=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());
+const TODAY=()=>stamp(new Date()).slice(0,10);
+const minsBetween=(a,b)=>{const x=Date.parse(String(a).replace(' ','T')),y=Date.parse(String(b).replace(' ','T'));return x&&y?Math.max(0,Math.round((y-x)/60000)):0};
+async function raw(fn,args){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),cache:'no-store'});return await r.json()}
+async function call(fn,...args){const j=await raw(fn,args);if(!j.ok)throw new Error(j.error||'Błąd serwera');return j.data}
+/* kolejka zapisu w tle */
+let Q=ls.get(QK,[]),FAIL=ls.get(QK+'_err',[]),sending=false;
+function qbadge(){const b=$('qs');if(!b)return;b.className='qs'+(Q.length?' w':FAIL.length?' e':'');b.textContent=Q.length?'Zapisuję… ('+Q.length+')':FAIL.length?'Nie zapisano: '+FAIL.length:'Zapisane ✓';b.title=FAIL.map(f=>f.err).join('\n')}
+async function flush(){if(sending)return;qbadge();if(!Q.length)return;sending=true;
+ while(Q.length){const op=Q[0];let j;try{j=await raw(op.fn,op.args)}catch(e){sending=false;qbadge();setTimeout(flush,4000);return}
+  if(!j||!j.ok){FAIL.push({fn:op.fn,args:op.args,err:(j&&j.error)||'błąd'});FAIL=FAIL.slice(-20);ls.set(QK+'_err',FAIL)}
+  Q.shift();ls.set(QK,Q);qbadge()}
+ sending=false;qbadge();if(typeof afterFlush==='function')afterFlush()}
+function enqueue(fn,args){Q.push({fn,args,at:Date.now()});ls.set(QK,Q);flush()}
+addEventListener('online',flush);setInterval(flush,15000);
+
 const opName=id=>(D.ops.find(o=>o.id===id)||{}).name||id;const stepName=id=>(D.steps.find(s=>s.id===id)||{}).name||'';
 const mins=j=>{let m=j.min;if(j.status==='W trakcie'){const t=Date.parse(j.start.replace(' ','T'));if(t)m+=Math.max(0,Math.round((Date.now()-t)/60000))}return m};
 const hm=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';
@@ -65,7 +84,7 @@ function jobsOf(id){return D.open.filter(j=>j.emp===id).sort((a,b)=>(a.status===
 function go(s){S=s;render();clearTimeout(idle);if(s.scr!=='home')idle=setTimeout(()=>go({scr:'home'}),90000)}
 function render(){const v=$('view');
  if(S.scr==='home'){
-  v.innerHTML=`<div class="off" id="off" hidden>Brak połączenia – spróbuj za chwilę.</div><h1>Kto pracuje?</h1><p class="sub">Widoczne są osoby, które zarejestrowały dziś wejście.</p>`+
+  v.innerHTML=`<div class="off" id="off" hidden>Brak internetu – kliknięcia są zapamiętane i wyślą się same.</div><h1>Kto pracuje?</h1><p class="sub">Widoczne są osoby, które zarejestrowały dziś wejście.</p>`+
   (D.people.length?`<div class="grid">${D.people.map(p=>{const j=jobsOf(p.id),r=j.find(x=>x.status==='W trakcie');
    return `<button class="card${r?' run':j.length?' pause':''}" data-emp="${esc(p.id)}"><span class="n">${esc(p.name)}</span><span class="s">${r?'W trakcie: '+esc(opName(r.op)):j.length?'Wstrzymane: '+j.length:'Brak pracy w toku'}</span></button>`}).join('')}</div>`
    :`<div class="empty">Nikt nie zarejestrował jeszcze dziś wejścia.<br>Kliknij swoje imię na tablecie „Rejestr wejść”.</div>`);return}
@@ -92,26 +111,34 @@ function render(){const v=$('view');
   <div style="margin-top:22px"><button class="btn ok" id="fGo">▶ Start</button></div></div>`;
   $('fGo').onclick=()=>{const d={emp:p.id,op:o.id,idx:o.idx,step:$('fStep')?.value||'',sn:$('fSn').value.trim(),order:$('fOrd')?.value||'',lok:$('fLok')?.value.trim()||'',opis:$('fOpis')?.value.trim()||''};
    if(o.sn&&!d.sn)return toast('Wpisz numer seryjny.',true);if(o.lok&&!d.lok)return toast('Wpisz lokalizację.',true);if(o.opis&&!d.opis)return toast('Wpisz opis pracy.',true);
-   send('startPracy',[{...d,pin:S.pin}],{scr:'home'})};}
+   doOp('startPracy',[{...d,pin:S.pin,id:Math.random().toString(16).slice(2,10),t:stamp(new Date())}],{scr:'home'},p.name.split(' ')[0]+', start: '+o.name)};}
 }
-async function send(fn,args,after){if(busy)return;busy=true;try{const r=await call(fn,...args);toast(r.msg);await load();go(after)}catch(e){toast(String(e.message||e).replace(/^Error: /,''),true)}busy=false}
+function localApply(op){
+ if(op.fn==='startPracy'){const d=op.args[0];D.open.forEach(j=>{if(j.emp===d.emp&&j.status==='W trakcie'&&j.id!==d.resume){j.min+=minsBetween(j.start,d.t);j.status='Pauza'}});
+  if(d.resume){const j=D.open.find(x=>x.id===d.resume);if(j&&j.status!=='W trakcie'){j.status='W trakcie';j.start=d.t}}
+  else if(!D.open.some(x=>x.id===d.id))D.open.push({id:d.id,emp:d.emp,op:d.op,step:d.step,sn:d.sn,start:d.t,status:'W trakcie',min:0})}
+ if(op.fn==='stopPracy'){const id=op.args[0],akcja=op.args[2],t=op.args[5];const j=D.open.find(x=>x.id===id);if(!j)return;
+  if(akcja==='pauza'){if(j.status==='W trakcie'){j.min+=minsBetween(j.start,t);j.status='Pauza'}}else D.open=D.open.filter(x=>x.id!==id)}}
+function doOp(fn,args,after,msg){const op={fn,args};localApply(op);enqueue(fn,args);ls.set(CK,D);toast(msg);go(after)}
+function afterFlush(){if(S.scr==='home')load().then(render)}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
  if(ds.emp){const p=D.people.find(x=>x.id===ds.emp);askPin(p,pin=>go({scr:'emp',emp:p.id,pin}))}
  else if(ds.go)go({...S,scr:ds.go,q:ds.go==='new'?'':S.q});
  else if(ds.cat)go({...S,cat:ds.cat});
  else if(ds.op)go({...S,scr:'form',op:ds.op});
- else if(ds.pause)send('stopPracy',[ds.pause,S.pin,'pauza','',''],{...S});
- else if(ds.done)send('stopPracy',[ds.done,S.pin,'koniec','',''],{scr:'home'});
- else if(ds.resume)send('startPracy',[{emp:S.emp,pin:S.pin,resume:ds.resume}],{...S});
+ else if(ds.pause)doOp('stopPracy',[ds.pause,S.pin,'pauza','','',stamp(new Date())],{...S},'Praca wstrzymana.');
+ else if(ds.done)doOp('stopPracy',[ds.done,S.pin,'koniec','','',stamp(new Date())],{scr:'home'},'Praca zakończona ✓');
+ else if(ds.resume)doOp('startPracy',[{emp:S.emp,pin:S.pin,resume:ds.resume,t:stamp(new Date())}],{...S},'Wznowiono pracę.');
 });
-function askPin(p,cb){if(!p.pin)return cb('');PIN='';pinCb=cb;$('pinT').textContent=p.name+' – wpisz PIN';drawPin();$('dlg').hidden=false}
+let pinFor=null;function askPin(p,cb){if(!p.pin)return cb('');PIN='';pinCb=cb;pinFor=p.id;$('pinT').textContent=p.name+' – wpisz PIN';drawPin();$('dlg').hidden=false}
 $('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
-$('pad').onclick=e=>{e.stopPropagation();const k=e.target.dataset.k;if(!k)return;if(k==='✓'){if(PIN.length>=4){$('dlg').hidden=true;pinCb(PIN)}return}PIN=k==='⌫'?PIN.slice(0,-1):(PIN+k).slice(0,6);drawPin()};
+$('pad').onclick=async e=>{e.stopPropagation();const k=e.target.dataset.k;if(!k)return;if(k==='✓'){if(PIN.length>=4&&!busy){busy=true;$('pinT').textContent='Sprawdzam PIN…';
+  try{await call('sprawdzPin',pinFor,PIN);$('dlg').hidden=true;pinCb(PIN)}catch(err){toast(String(err.message||err).replace(/^Error: /,''),true);PIN='';drawPin();$('pinT').textContent='Wpisz PIN'}busy=false}return}PIN=k==='⌫'?PIN.slice(0,-1):(PIN+k).slice(0,6);drawPin()};
 $('pinX').onclick=e=>{e.stopPropagation();$('dlg').hidden=true};
 function drawPin(){$('pinDots').innerHTML=Array.from({length:Math.max(4,PIN.length)},(_,i)=>`<i class="${i<PIN.length?'f':''}"></i>`).join('')}
-let tt;function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast'+(err?' err':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)}
-async function load(){try{D=await call('kartyDane');const o=$('off');if(o)o.hidden=true}catch(e){const o=$('off');if(o)o.hidden=false}}
-load().then(render);setInterval(()=>{if(S.scr==='home')load().then(render)},30000);
+let tt;function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast'+(err?' err':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2200)}
+async function load(){try{const d=await call('kartyDane');D=d;Q.forEach(localApply);ls.set(CK,D);const o=$('off');if(o)o.hidden=true}catch(e){const o=$('off');if(o)o.hidden=false}}
+D=ls.get(CK,D);Q.forEach(localApply);render();qbadge();load().then(()=>{if(S.scr==='home')render()});flush();setInterval(()=>{if(S.scr==='home')load().then(render)},30000);
 
 let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});document.addEventListener('click',keepAwake,{once:true});keepAwake();

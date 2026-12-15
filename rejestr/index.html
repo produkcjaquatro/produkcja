@@ -36,12 +36,13 @@ main{padding:22px 24px 40px}
 .toast .ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:40px;color:#fff;background:var(--ok)}
 .toast.err .ic{background:var(--bad)}.toast b{font-size:24px;display:block}
 .off{background:var(--badbg);color:var(--bad);padding:10px 14px;border-radius:12px;margin-bottom:14px;font-weight:600}
+.qs{font-size:14px;font-weight:700;padding:4px 10px;border-radius:99px;background:#e7f6ee;color:#138a4b;white-space:nowrap}.qs.w{background:#fdf3e2;color:#b45309}.qs.e{background:#fdeee6;color:#c2410c;cursor:help}
 [hidden]{display:none!important}
 </style></head><body>
-<header><img alt="Quatro Vend" src="../ikony/logo.png"><div class="sep"></div><div class="t">Rejestr wejść</div>
+<header><img alt="Quatro Vend" src="../ikony/logo.png"><div class="sep"></div><div class="t">Rejestr wejść</div><span class="qs" id="qs"></span>
 <div class="clock"><b id="clk">--:--</b><small id="dat"></small></div></header>
 <main>
-<div class="off" id="off" hidden>Brak połączenia – spróbuj za chwilę.</div>
+<div class="off" id="off" hidden>Brak internetu – kliknięcia są zapamiętane i wyślą się same.</div>
 <p class="hint">Dotknij <b>swojego imienia</b>, a potem wybierz <b>Wejście</b> albo <b>Wyjście</b>.</p>
 <div class="sec" id="hIn">Obecni</div><div class="grid" id="gIn"></div>
 <div class="sec">Wszyscy pracownicy</div><div class="grid" id="gAll"></div>
@@ -55,13 +56,33 @@ main{padding:22px 24px 40px}
 <div class="toast" id="toast" hidden><div class="ic" id="tIc">✓</div><b id="tMsg"></b></div>
 <script>
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QK='qv_q_rejestr',CK='qv_c_rejestr';
 let PEOPLE=[],SEL=null,PIN='',busy=false,idle;
 function tick(){const d=new Date();$('clk').textContent=d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('dat').textContent=d.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})}
 setInterval(tick,1000);tick();
-async function call(fn,...args){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'Błąd serwera');return j.data}
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const p2=n=>String(n).padStart(2,'0');
+const stamp=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());
+const TODAY=()=>stamp(new Date()).slice(0,10);
+const minsBetween=(a,b)=>{const x=Date.parse(String(a).replace(' ','T')),y=Date.parse(String(b).replace(' ','T'));return x&&y?Math.max(0,Math.round((y-x)/60000)):0};
+async function raw(fn,args){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),cache:'no-store'});return await r.json()}
+async function call(fn,...args){const j=await raw(fn,args);if(!j.ok)throw new Error(j.error||'Błąd serwera');return j.data}
+/* kolejka zapisu w tle */
+let Q=ls.get(QK,[]),FAIL=ls.get(QK+'_err',[]),sending=false;
+function qbadge(){const b=$('qs');if(!b)return;b.className='qs'+(Q.length?' w':FAIL.length?' e':'');b.textContent=Q.length?'Zapisuję… ('+Q.length+')':FAIL.length?'Nie zapisano: '+FAIL.length:'Zapisane ✓';b.title=FAIL.map(f=>f.err).join('\n')}
+async function flush(){if(sending)return;qbadge();if(!Q.length)return;sending=true;
+ while(Q.length){const op=Q[0];let j;try{j=await raw(op.fn,op.args)}catch(e){sending=false;qbadge();setTimeout(flush,4000);return}
+  if(!j||!j.ok){FAIL.push({fn:op.fn,args:op.args,err:(j&&j.error)||'błąd'});FAIL=FAIL.slice(-20);ls.set(QK+'_err',FAIL)}
+  Q.shift();ls.set(QK,Q);qbadge()}
+ sending=false;qbadge();if(typeof afterFlush==='function')afterFlush()}
+function enqueue(fn,args){Q.push({fn,args,at:Date.now()});ls.set(QK,Q);flush()}
+addEventListener('online',flush);setInterval(flush,15000);
+
+function applyQ(list){Q.forEach(op=>{const p=list.find(x=>x.id===op.args[0]);if(!p)return;if(op.fn==='wejscie')p.inSince=op.args[2];if(op.fn==='wyjscie')p.inSince=null});return list}
 function tile(p){const t=p.inSince?'Obecny od '+p.inSince.slice(11,16):'Nieobecny';return `<button class="p${p.inSince?' in':''}" data-id="${esc(p.id)}"><span class="n">${esc(p.name)}</span><span class="s"><span class="dot"></span>${t}</span></button>`}
-function render(){const ins=PEOPLE.filter(p=>p.inSince);$('hIn').hidden=!ins.length;$('gIn').innerHTML=ins.map(tile).join('');$('gAll').innerHTML=PEOPLE.map(tile).join('')}
-async function load(){try{const d=await call('rejestrDane');PEOPLE=d.people;$('off').hidden=true;render()}catch(e){$('off').hidden=false}}
+function render(){const t=TODAY();PEOPLE.forEach(p=>{if(p.inSince&&p.inSince.slice(0,10)!==t)p.inSince=null});const ins=PEOPLE.filter(p=>p.inSince);$('hIn').hidden=!ins.length;$('gIn').innerHTML=ins.map(tile).join('');$('gAll').innerHTML=PEOPLE.map(tile).join('')}
+async function load(){if(SEL)return;try{const d=await call('rejestrDane');if(SEL)return;PEOPLE=applyQ(d.people);ls.set(CK,PEOPLE);$('off').hidden=true;render()}catch(e){$('off').hidden=false}}
+function afterFlush(){load()}
 document.addEventListener('click',e=>{const b=e.target.closest('.p');if(b)openDlg(b.dataset.id)});
 function openDlg(id){SEL=PEOPLE.find(p=>p.id===id);if(!SEL)return;PIN='';$('dName').textContent=SEL.name;
  $('dSub').textContent=SEL.inSince?'Jesteś w pracy od '+SEL.inSince.slice(11,16)+'.':'Nie masz dziś zarejestrowanego wejścia.';
@@ -71,11 +92,14 @@ $('bCancel').onclick=close;
 $('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
 $('pad').onclick=e=>{const k=e.target.dataset.k;if(!k||k==='✓')return;PIN=k==='⌫'?PIN.slice(0,-1):(PIN+k).slice(0,6);drawPin()};
 function drawPin(){$('pinDots').innerHTML=Array.from({length:Math.max(4,PIN.length)},(_,i)=>`<i class="${i<PIN.length?'f':''}"></i>`).join('')}
-async function act(fn){if(busy||!SEL)return;if(SEL.pin&&PIN.length<4){toast('Wpisz swój PIN.',true);return}busy=true;
- try{const r=await call(fn,SEL.id,PIN);close();toast(r.msg)}catch(e){toast(String(e.message||e).replace(/^Error: /,''),true)}busy=false;load()}
+function msgFor(fn,p,t,since){const n=p.name.split(' ')[0];if(fn==='wejscie')return 'Dzień dobry, '+n+'! Wejście: '+t.slice(11,16);const m=since?minsBetween(since,t):0;return 'Do zobaczenia, '+n+'! Wyjście: '+t.slice(11,16)+(since?' · dziś '+Math.floor(m/60)+' h '+p2(m%60)+' min':'')}
+async function act(fn){if(busy||!SEL)return;const p=SEL,t=stamp(new Date()),since=p.inSince;
+ if(p.pin){if(PIN.length<4){toast('Wpisz swój PIN.',true);return}busy=true;$('bIn').disabled=$('bOut').disabled=true;
+  try{await call('sprawdzPin',p.id,PIN)}catch(e){busy=false;toast(String(e.message||e).replace(/^Error: /,''),true);$('bIn').disabled=!!p.inSince;$('bOut').disabled=!p.inSince;return}busy=false}
+ p.inSince=fn==='wejscie'?t:null;enqueue(fn,[p.id,PIN,t]);close();render();ls.set(CK,PEOPLE);toast(msgFor(fn,p,t,since))}
 $('bIn').onclick=()=>act('wejscie');$('bOut').onclick=()=>act('wyjscie');
-function toast(m,err){$('tMsg').textContent=m;$('tIc').textContent=err?'!':'✓';$('toast').className='toast'+(err?' err':'');$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,err?3500:2600)}
-load();setInterval(load,30000);
+function toast(m,err){$('tMsg').textContent=m;$('tIc').textContent=err?'!':'✓';$('toast').className='toast'+(err?' err':'');$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,err?3500:2200)}
+PEOPLE=applyQ(ls.get(CK,[]));render();qbadge();load();flush();setInterval(load,30000);
 
 let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});document.addEventListener('click',keepAwake,{once:true});keepAwake();
