@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Karty pracy – Quatro Vend</title>
+<meta name="theme-color" content="#ffffff"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../ikony/favicon.png"><link rel="apple-touch-icon" href="../ikony/karty-apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Karty pracy">
+<script src="../config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#0f172a;--mut:#6b7486;--line:#e3e7ec;--ac:#1a5fd0;--acbg:#eef3fc;--ok:#138a4b;--okbg:#e7f6ee;--warn:#b45309;--warnbg:#fdf3e2;--bad:#c2410c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 Figtree,system-ui,sans-serif}
+header{padding-top:max(14px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:14px 24px;position:sticky;top:0;z-index:2}
+header img{height:30px;width:auto;display:block}header .t{font-weight:800;font-size:20px}header .sep{width:1px;height:30px;background:var(--line)}
+.clock{margin-left:auto;text-align:right}.clock b{font-size:28px;font-weight:800;display:block;line-height:1}.clock small{color:var(--mut);font-size:15px}
+main{padding:22px 24px 60px;max-width:1200px;margin:0 auto}
+h1{margin:0 0 4px;font-size:28px}.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;min-height:104px;display:flex;flex-direction:column;gap:6px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.card:active{transform:scale(.98)}.card .n{font-size:20px;font-weight:750;line-height:1.2}.card .s{font-size:15px;color:var(--mut);margin-top:auto}
+.card.run{border-color:#9fd8b7;background:var(--okbg)}.card.run .s{color:var(--ok);font-weight:600}
+.card.pause .s{color:var(--warn);font-weight:600}
+.empty{background:#fff;border:2px dashed #cfd6df;border-radius:18px;padding:40px;text-align:center;color:var(--mut)}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.back{min-height:52px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn{min-height:60px;padding:0 26px;border-radius:14px;border:0;background:var(--ac);color:#fff;font:inherit;font-weight:800;font-size:20px;cursor:pointer}
+.btn.ok{background:var(--ok)}.btn.warn{background:#fff;color:var(--warn);border:2px solid #f0c98d}.btn.ghost{background:#fff;color:var(--ac);border:2px solid #b9cdf1}
+.btn:disabled{background:#d6dbe2;color:#8a93a3;border-color:transparent}
+.job{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-bottom:12px}
+.job.run{border-color:#9fd8b7}.job .n{font-weight:750;font-size:20px}.job .m{color:var(--mut);font-size:15px}
+.job .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700}.tag.run{background:var(--okbg);color:var(--ok)}.tag.pause{background:var(--warnbg);color:var(--warn)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.chip{min-height:52px;padding:0 18px;border-radius:99px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.chip.on{border-color:var(--ac);background:var(--acbg);color:var(--ac)}
+input,textarea,select{width:100%;font:inherit;font-size:20px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:#fff}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ac)}
+label{display:block;font-weight:700;margin:16px 0 6px}label small{color:var(--mut);font-weight:600}
+.form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;max-width:720px}
+.sum{background:var(--acbg);border-radius:14px;padding:14px 16px;margin-bottom:6px}.sum b{display:block;font-size:20px}
+.dlg{position:fixed;inset:0;background:rgb(15 23 42/.45);display:grid;place-items:center;z-index:5;padding:20px}
+.box{background:#fff;border-radius:22px;padding:26px;width:min(460px,100%)}
+.box h2{margin:0 0 14px}
+.pin{display:flex;gap:10px;justify-content:center;margin:4px 0 16px}.pin i{width:18px;height:18px;border-radius:50%;border:2px solid #b8c0cc}.pin i.f{background:var(--ac);border-color:var(--ac)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{min-height:64px;border-radius:14px;border:1px solid var(--line);background:#f8fafc;font:inherit;font-size:26px;font-weight:700;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:16px 24px;font-weight:700;z-index:9;max-width:90vw}
+.toast.err{background:var(--bad)}
+.off{background:#fdeee6;color:var(--bad);padding:10px 14px;border-radius:12px;margin-bottom:14px;font-weight:600}
+[hidden]{display:none!important}
+</style></head><body>
+<header><img alt="Quatro Vend" src="../ikony/logo.png"><div class="sep"></div><div class="t">Karty pracy</div>
+<div class="clock"><b id="clk">--:--</b><small id="dat"></small></div></header>
+<main id="view"></main>
+<div class="dlg" id="dlg" hidden><div class="box"><h2 id="pinT">Wpisz PIN</h2><div class="pin" id="pinDots"></div><div class="pad" id="pad"></div><button class="back" style="width:100%;margin-top:14px" id="pinX">Anuluj</button></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D={people:[],ops:[],steps:[],orders:[],open:[]},S={scr:'home'},PIN='',pinCb=null,idle,busy=false;
+function tick(){const d=new Date();$('clk').textContent=d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('dat').textContent=d.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})}
+setInterval(tick,1000);tick();
+async function call(fn,...args){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'Błąd serwera');return j.data}
+const opName=id=>(D.ops.find(o=>o.id===id)||{}).name||id;const stepName=id=>(D.steps.find(s=>s.id===id)||{}).name||'';
+const mins=j=>{let m=j.min;if(j.status==='W trakcie'){const t=Date.parse(j.start.replace(' ','T'));if(t)m+=Math.max(0,Math.round((Date.now()-t)/60000))}return m};
+const hm=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';
+function jobsOf(id){return D.open.filter(j=>j.emp===id).sort((a,b)=>(a.status==='W trakcie'?-1:1))}
+function go(s){S=s;render();clearTimeout(idle);if(s.scr!=='home')idle=setTimeout(()=>go({scr:'home'}),90000)}
+function render(){const v=$('view');
+ if(S.scr==='home'){
+  v.innerHTML=`<div class="off" id="off" hidden>Brak połączenia – spróbuj za chwilę.</div><h1>Kto pracuje?</h1><p class="sub">Widoczne są osoby, które zarejestrowały dziś wejście.</p>`+
+  (D.people.length?`<div class="grid">${D.people.map(p=>{const j=jobsOf(p.id),r=j.find(x=>x.status==='W trakcie');
+   return `<button class="card${r?' run':j.length?' pause':''}" data-emp="${esc(p.id)}"><span class="n">${esc(p.name)}</span><span class="s">${r?'W trakcie: '+esc(opName(r.op)):j.length?'Wstrzymane: '+j.length:'Brak pracy w toku'}</span></button>`}).join('')}</div>`
+   :`<div class="empty">Nikt nie zarejestrował jeszcze dziś wejścia.<br>Kliknij swoje imię na tablecie „Rejestr wejść”.</div>`);return}
+ const p=D.people.find(x=>x.id===S.emp);if(!p){go({scr:'home'});return}
+ if(S.scr==='emp'){const j=jobsOf(p.id);
+  v.innerHTML=`<div class="bar"><button class="back" data-go="home">← Wróć</button></div><h1>${esc(p.name)}</h1><p class="sub">Twoje prace w toku. Możesz rozpocząć nową — bieżąca zostanie wtedy wstrzymana.</p>`+
+  (j.length?j.map(x=>`<div class="job${x.status==='W trakcie'?' run':''}"><div><div class="n">${esc(opName(x.op))}</div><div class="m">${stepName(x.step)?esc(stepName(x.step))+' · ':''}${x.sn?'Nr ser. '+esc(x.sn)+' · ':''}<span class="tag ${x.status==='W trakcie'?'run':'pause'}">${x.status}</span> · ${hm(mins(x))}</div></div>
+   <div class="acts">${x.status==='W trakcie'?`<button class="btn warn" data-pause="${esc(x.id)}">Pauza</button>`:`<button class="btn ghost" data-resume="${esc(x.id)}">Wznów</button>`}<button class="btn ok" data-done="${esc(x.id)}">Zakończ</button></div></div>`).join(''):`<div class="empty">Nie masz pracy w toku.</div>`)+
+  `<div style="margin-top:18px"><button class="btn" data-go="new">+ Rozpocznij nową pracę</button></div>`;return}
+ if(S.scr==='new'){const cats=[...new Set(D.ops.map(o=>o.cat).filter(Boolean))].sort((a,b)=>(b==='Produkcja')-(a==='Produkcja')||a.localeCompare(b,'pl'));const cat=S.cat||cats[0];
+  const q=(S.q||'').toLowerCase();const ops=D.ops.filter(o=>o.cat===cat&&(!q||(o.name+' '+o.idx).toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'pl'));
+  v.innerHTML=`<div class="bar"><button class="back" data-go="emp">← Wróć</button></div><h1>Co robisz, ${esc(p.name.split(' ')[0])}?</h1><p class="sub">Wybierz rodzaj pracy i operację.</p>
+  <div class="chips">${cats.map(c=>`<button class="chip${c===cat?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <input id="q" placeholder="Szukaj operacji lub indeksu…" value="${esc(S.q||'')}" style="margin-bottom:14px">
+  <div class="grid">${ops.map(o=>`<button class="card" data-op="${esc(o.id)}"><span class="n">${esc(o.name)}</span><span class="s">${esc(o.idx||'')}${o.norma?' · norma '+o.norma+' h':''}</span></button>`).join('')||'<div class="empty">Brak operacji.</div>'}</div>`;
+  const qi=$('q');qi.oninput=()=>{S.q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)};return}
+ if(S.scr==='form'){const o=D.ops.find(x=>x.id===S.op);const st=D.steps.filter(s=>s.op===o.id).sort((a,b)=>a.ord-b.ord);
+  v.innerHTML=`<div class="bar"><button class="back" data-go="new">← Wróć</button></div><div class="form"><div class="sum"><b>${esc(o.name)}</b>${esc(o.idx||'')} · ${esc(o.cat)}</div>
+  ${st.length?`<label>Czynność <small>(opcjonalnie)</small></label><select id="fStep"><option value="">— cała operacja —</option>${st.map(s=>`<option value="${esc(s.id)}">${esc(s.ord?s.ord+'. ':'')}${esc(s.name)}</option>`).join('')}</select>`:''}
+  <label>Numer seryjny ${o.sn?'':'<small>(opcjonalnie)</small>'}</label><input id="fSn" placeholder="np. AV-01-N01-006-003" autocomplete="off">
+  ${D.orders.length?`<label>Zamówienie <small>(opcjonalnie)</small></label><select id="fOrd"><option value="">—</option>${D.orders.map(z=>`<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('')}</select>`:''}
+  ${o.lok?`<label>Lokalizacja</label><input id="fLok" placeholder="Gdzie wykonujesz pracę?">`:''}
+  ${o.opis?`<label>Opis pracy</label><textarea id="fOpis" rows="3" placeholder="Krótko, co robisz"></textarea>`:''}
+  <div style="margin-top:22px"><button class="btn ok" id="fGo">▶ Start</button></div></div>`;
+  $('fGo').onclick=()=>{const d={emp:p.id,op:o.id,idx:o.idx,step:$('fStep')?.value||'',sn:$('fSn').value.trim(),order:$('fOrd')?.value||'',lok:$('fLok')?.value.trim()||'',opis:$('fOpis')?.value.trim()||''};
+   if(o.sn&&!d.sn)return toast('Wpisz numer seryjny.',true);if(o.lok&&!d.lok)return toast('Wpisz lokalizację.',true);if(o.opis&&!d.opis)return toast('Wpisz opis pracy.',true);
+   send('startPracy',[{...d,pin:S.pin}],{scr:'home'})};}
+}
+async function send(fn,args,after){if(busy)return;busy=true;try{const r=await call(fn,...args);toast(r.msg);await load();go(after)}catch(e){toast(String(e.message||e).replace(/^Error: /,''),true)}busy=false}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
+ if(ds.emp){const p=D.people.find(x=>x.id===ds.emp);askPin(p,pin=>go({scr:'emp',emp:p.id,pin}))}
+ else if(ds.go)go({...S,scr:ds.go,q:ds.go==='new'?'':S.q});
+ else if(ds.cat)go({...S,cat:ds.cat});
+ else if(ds.op)go({...S,scr:'form',op:ds.op});
+ else if(ds.pause)send('stopPracy',[ds.pause,S.pin,'pauza','',''],{...S});
+ else if(ds.done)send('stopPracy',[ds.done,S.pin,'koniec','',''],{scr:'home'});
+ else if(ds.resume)send('startPracy',[{emp:S.emp,pin:S.pin,resume:ds.resume}],{...S});
+});
+function askPin(p,cb){if(!p.pin)return cb('');PIN='';pinCb=cb;$('pinT').textContent=p.name+' – wpisz PIN';drawPin();$('dlg').hidden=false}
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('pad').onclick=e=>{e.stopPropagation();const k=e.target.dataset.k;if(!k)return;if(k==='✓'){if(PIN.length>=4){$('dlg').hidden=true;pinCb(PIN)}return}PIN=k==='⌫'?PIN.slice(0,-1):(PIN+k).slice(0,6);drawPin()};
+$('pinX').onclick=e=>{e.stopPropagation();$('dlg').hidden=true};
+function drawPin(){$('pinDots').innerHTML=Array.from({length:Math.max(4,PIN.length)},(_,i)=>`<i class="${i<PIN.length?'f':''}"></i>`).join('')}
+let tt;function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast'+(err?' err':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)}
+async function load(){try{D=await call('kartyDane');const o=$('off');if(o)o.hidden=true}catch(e){const o=$('off');if(o)o.hidden=false}}
+load().then(render);setInterval(()=>{if(S.scr==='home')load().then(render)},30000);
+
+let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});document.addEventListener('click',keepAwake,{once:true});keepAwake();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+</script></body></html>

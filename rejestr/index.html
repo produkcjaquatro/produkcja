@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rejestr wejść – Quatro Vend</title>
+<meta name="theme-color" content="#ffffff"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../ikony/favicon.png"><link rel="apple-touch-icon" href="../ikony/rejestr-apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rejestr wejść">
+<script src="../config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#0f172a;--mut:#6b7486;--line:#e3e7ec;--ac:#1a5fd0;--ok:#138a4b;--okbg:#e7f6ee;--bad:#c2410c;--badbg:#fdeee6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 Figtree,system-ui,sans-serif;user-select:none}
+header{padding-top:max(14px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:14px 24px;position:sticky;top:0;z-index:2}
+header img{height:30px;width:auto;display:block}header .t{font-weight:800;font-size:20px}header .sep{width:1px;height:30px;background:var(--line)}
+.clock{margin-left:auto;text-align:right}.clock b{font-size:30px;font-weight:800;letter-spacing:.02em;display:block;line-height:1}.clock small{color:var(--mut);font-size:15px}
+main{padding:22px 24px 40px}
+.hint{color:var(--mut);margin:0 0 16px;font-size:17px}.hint b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.p{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px 18px 16px;min-height:112px;display:flex;flex-direction:column;gap:6px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.p:active{transform:scale(.98)}
+.p .n{font-size:21px;font-weight:750;line-height:1.2}
+.p .s{font-size:15px;color:var(--mut);display:flex;align-items:center;gap:7px;margin-top:auto}
+.p .dot{width:10px;height:10px;border-radius:50%;background:#c3cad4}
+.p.in{border-color:#9fd8b7;background:var(--okbg)}.p.in .dot{background:var(--ok)}.p.in .s{color:var(--ok);font-weight:600}
+.sec{font-size:15px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:26px 0 10px}
+.dlg{position:fixed;inset:0;background:rgb(15 23 42/.45);display:grid;place-items:center;z-index:5;padding:20px}
+.box{background:#fff;border-radius:22px;padding:28px;width:min(520px,100%);box-shadow:0 30px 80px rgb(0 0 0/.25)}
+.box h2{margin:0 0 4px;font-size:28px}.box p{margin:0 0 20px;color:var(--mut)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.big{min-height:120px;border-radius:18px;border:0;font:inherit;font-size:24px;font-weight:800;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.big small{font-size:15px;font-weight:600;opacity:.9}
+.big.in{background:var(--ok)}.big.out{background:var(--bad)}.big:disabled{background:#d6dbe2;color:#8a93a3;cursor:default}
+.cancel{margin-top:16px;width:100%;min-height:56px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;color:var(--mut);cursor:pointer}
+.pin{display:flex;gap:10px;justify-content:center;margin:4px 0 16px}.pin i{width:18px;height:18px;border-radius:50%;border:2px solid #b8c0cc}.pin i.f{background:var(--ac);border-color:var(--ac)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.pad button{min-height:64px;border-radius:14px;border:1px solid var(--line);background:#f8fafc;font:inherit;font-size:26px;font-weight:700;cursor:pointer}
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:24px;padding:34px 40px;text-align:center;box-shadow:0 30px 80px rgb(0 0 0/.25);z-index:9;min-width:min(480px,90vw)}
+.toast .ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:40px;color:#fff;background:var(--ok)}
+.toast.err .ic{background:var(--bad)}.toast b{font-size:24px;display:block}
+.off{background:var(--badbg);color:var(--bad);padding:10px 14px;border-radius:12px;margin-bottom:14px;font-weight:600}
+[hidden]{display:none!important}
+</style></head><body>
+<header><img alt="Quatro Vend" src="../ikony/logo.png"><div class="sep"></div><div class="t">Rejestr wejść</div>
+<div class="clock"><b id="clk">--:--</b><small id="dat"></small></div></header>
+<main>
+<div class="off" id="off" hidden>Brak połączenia – spróbuj za chwilę.</div>
+<p class="hint">Dotknij <b>swojego imienia</b>, a potem wybierz <b>Wejście</b> albo <b>Wyjście</b>.</p>
+<div class="sec" id="hIn">Obecni</div><div class="grid" id="gIn"></div>
+<div class="sec">Wszyscy pracownicy</div><div class="grid" id="gAll"></div>
+</main>
+<div class="dlg" id="dlg" hidden><div class="box">
+ <h2 id="dName"></h2><p id="dSub"></p>
+ <div id="pinBox" hidden><div class="pin" id="pinDots"></div><div class="pad" id="pad"></div></div>
+ <div class="acts"><button class="big in" id="bIn">Wejście<small>rozpoczynam pracę</small></button><button class="big out" id="bOut">Wyjście<small>kończę pracę</small></button></div>
+ <button class="cancel" id="bCancel">Anuluj</button>
+</div></div>
+<div class="toast" id="toast" hidden><div class="ic" id="tIc">✓</div><b id="tMsg"></b></div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PEOPLE=[],SEL=null,PIN='',busy=false,idle;
+function tick(){const d=new Date();$('clk').textContent=d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('dat').textContent=d.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})}
+setInterval(tick,1000);tick();
+async function call(fn,...args){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'Błąd serwera');return j.data}
+function tile(p){const t=p.inSince?'Obecny od '+p.inSince.slice(11,16):'Nieobecny';return `<button class="p${p.inSince?' in':''}" data-id="${esc(p.id)}"><span class="n">${esc(p.name)}</span><span class="s"><span class="dot"></span>${t}</span></button>`}
+function render(){const ins=PEOPLE.filter(p=>p.inSince);$('hIn').hidden=!ins.length;$('gIn').innerHTML=ins.map(tile).join('');$('gAll').innerHTML=PEOPLE.map(tile).join('')}
+async function load(){try{const d=await call('rejestrDane');PEOPLE=d.people;$('off').hidden=true;render()}catch(e){$('off').hidden=false}}
+document.addEventListener('click',e=>{const b=e.target.closest('.p');if(b)openDlg(b.dataset.id)});
+function openDlg(id){SEL=PEOPLE.find(p=>p.id===id);if(!SEL)return;PIN='';$('dName').textContent=SEL.name;
+ $('dSub').textContent=SEL.inSince?'Jesteś w pracy od '+SEL.inSince.slice(11,16)+'.':'Nie masz dziś zarejestrowanego wejścia.';
+ $('bIn').disabled=!!SEL.inSince;$('bOut').disabled=!SEL.inSince;$('pinBox').hidden=!SEL.pin;drawPin();$('dlg').hidden=false;clearTimeout(idle);idle=setTimeout(close,30000)}
+function close(){$('dlg').hidden=true;SEL=null}
+$('bCancel').onclick=close;
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('pad').onclick=e=>{const k=e.target.dataset.k;if(!k||k==='✓')return;PIN=k==='⌫'?PIN.slice(0,-1):(PIN+k).slice(0,6);drawPin()};
+function drawPin(){$('pinDots').innerHTML=Array.from({length:Math.max(4,PIN.length)},(_,i)=>`<i class="${i<PIN.length?'f':''}"></i>`).join('')}
+async function act(fn){if(busy||!SEL)return;if(SEL.pin&&PIN.length<4){toast('Wpisz swój PIN.',true);return}busy=true;
+ try{const r=await call(fn,SEL.id,PIN);close();toast(r.msg)}catch(e){toast(String(e.message||e).replace(/^Error: /,''),true)}busy=false;load()}
+$('bIn').onclick=()=>act('wejscie');$('bOut').onclick=()=>act('wyjscie');
+function toast(m,err){$('tMsg').textContent=m;$('tIc').textContent=err?'!':'✓';$('toast').className='toast'+(err?' err':'');$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,err?3500:2600)}
+load();setInterval(load,30000);
+
+let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});document.addEventListener('click',keepAwake,{once:true});keepAwake();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+</script></body></html>

@@ -1,0 +1,29 @@
+{
+ "id": "/produkcja/rejestr/",
+ "name": "Rejestr wejść – Quatro Vend",
+ "short_name": "Rejestr wejść",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f4f6f9",
+ "theme_color": "#ffffff",
+ "lang": "pl",
+ "icons": [
+  {
+   "src": "../ikony/rejestr-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "../ikony/rejestr-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "../ikony/rejestr-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
